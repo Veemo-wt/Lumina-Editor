@@ -3,7 +3,11 @@ import { Play, Pause, AlertTriangle, CheckCircle2, Loader2, X, Check, ChevronLef
 import { ChunkData, Mistake, MistakeSeverity, AppStage } from '../types';
 import FeedbackModal from './FeedbackModal';
 import { LuminaScanFile } from '../utils/storage';
-import { getRichTextBlocks, parseInlineTokens, parseTextWithFootnotes } from '../utils/richText';
+import { getRichTextBlocks, parseInlineTokens, parseTextWithFootnotes, stripRichTextFormatting } from '../utils/richText';
+
+type SearchScope = 'both' | 'before' | 'after';
+
+const normalizeSearchText = (text: string) => text.normalize('NFC').toLowerCase();
 
 interface ScannerViewProps {
   chunks: ChunkData[];
@@ -103,10 +107,12 @@ const ScannerView: React.FC<ScannerViewProps> = ({
   fileName,
   getSessionData
 }) => {
-  const [selectedMistakeId, setSelectedMistakeId] = useState<string | null>(null);
+  const [preferredMistakeId, setSelectedMistakeId] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState<Mistake['category'] | 'all'>('all');
   const [filterSeverity, setFilterSeverity] = useState<MistakeSeverity | 'all'>('all');
   const [showOnlyPending, setShowOnlyPending] = useState(true);
+  const [searchText, setSearchText] = useState('');
+  const [searchScope, setSearchScope] = useState<SearchScope>('both');
   const [sortByWeight, setSortByWeight] = useState(false);
   const textDisplayRef = useRef<HTMLDivElement>(null);
   const [processingMessageIdx, setProcessingMessageIdx] = useState(0);
@@ -325,28 +331,35 @@ const ScannerView: React.FC<ScannerViewProps> = ({
     return a.position.start - b.position.start;
   }, [sortByWeight, getMistakeSeverity, getMistakeConfidence]);
 
-  // Filter mistakes for display list
-  const filteredMistakes = useMemo(() => {
-    const filtered = allMistakes.filter(m => {
-      if (filterCategory !== 'all' && m.category !== filterCategory) return false;
-      if (filterSeverity !== 'all' && getMistakeSeverity(m) !== filterSeverity) return false;
-      if (showOnlyPending && m.status !== 'pending') return false;
-      return true;
-    });
+  const query = normalizeSearchText(searchText.trim());
+  const isSearching = query.length > 0;
+  const searchEntries = useMemo(() => isSearching ? allMistakes.map(mistake => ({
+    mistake,
+    before: normalizeSearchText(stripRichTextFormatting(mistake.originalText)),
+    after: normalizeSearchText(stripRichTextFormatting(mistake.suggestedFix)),
+  })) : [], [allMistakes, isSearching]);
 
-    return [...filtered].sort(compareMistakes);
-  }, [allMistakes, filterCategory, filterSeverity, showOnlyPending, compareMistakes, getMistakeSeverity]);
+  const matchingMistakes = useMemo(() => {
+    const candidates = query
+      ? searchEntries.filter(({ before, after }) =>
+          (searchScope !== 'after' && before.includes(query)) ||
+          (searchScope !== 'before' && after.includes(query))
+        ).map(entry => entry.mistake)
+      : allMistakes;
 
-  // All mistakes for navigation (category filtered but NOT status filtered)
-  const navigableMistakes = useMemo(() => {
-    const filtered = allMistakes.filter(m => {
-      if (filterCategory !== 'all' && m.category !== filterCategory) return false;
-      if (filterSeverity !== 'all' && getMistakeSeverity(m) !== filterSeverity) return false;
-      return true;
-    });
+    return candidates.filter(mistake =>
+      (filterCategory === 'all' || mistake.category === filterCategory) &&
+      (filterSeverity === 'all' || getMistakeSeverity(mistake) === filterSeverity)
+    ).sort(compareMistakes);
+  }, [allMistakes, searchEntries, query, searchScope, filterCategory, filterSeverity, compareMistakes, getMistakeSeverity]);
 
-    return [...filtered].sort(compareMistakes);
-  }, [allMistakes, filterCategory, filterSeverity, compareMistakes, getMistakeSeverity]);
+  const filteredMistakes = useMemo(() => showOnlyPending
+    ? matchingMistakes.filter(mistake => mistake.status === 'pending')
+    : matchingMistakes, [matchingMistakes, showOnlyPending]);
+  const navigableMistakes = isSearching ? filteredMistakes : matchingMistakes;
+  const searchResultIds = useMemo(() => isSearching
+    ? new Set(filteredMistakes.map(mistake => mistake.id))
+    : null, [filteredMistakes, isSearching]);
 
   // Stats
   const stats = useMemo(() => {
@@ -356,18 +369,14 @@ const ScannerView: React.FC<ScannerViewProps> = ({
     return { total: allMistakes.length, pending, approved, rejected };
   }, [allMistakes]);
 
-  // Selected mistake
   const selectedMistake = useMemo(() => {
-    const mistake = allMistakes.find(m => m.id === selectedMistakeId);
-    console.log('🟦 selectedMistake computed:', {
-      selectedMistakeId,
-      found: !!mistake,
-      mistakeId: mistake?.id
-    });
-    return mistake;
-  }, [allMistakes, selectedMistakeId]);
+    const candidates = isSearching ? filteredMistakes : allMistakes;
+    return candidates.find(mistake => mistake.id === preferredMistakeId)
+      ?? (stage === 'review' ? navigableMistakes[0] : undefined);
+  }, [allMistakes, filteredMistakes, isSearching, navigableMistakes, preferredMistakeId, stage]);
+  const selectedMistakeId = selectedMistake?.id;
 
-    // Combined full text from all chunks with offset tracking
+  // Combined full text from all chunks with offset tracking
   // NOTE: We don't clean the text here because mistake positions are based on original text
   const fullTextData = useMemo(() => {
     let combinedText = '';
@@ -467,7 +476,7 @@ const ScannerView: React.FC<ScannerViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMistake?.id]); // Only trigger when selected mistake ID changes
 
-  // Navigate between mistakes (uses navigableMistakes which includes all statuses)
+  // In search mode, navigate only among visible results.
   const currentMistakeIndex = navigableMistakes.findIndex(m => m.id === selectedMistakeId);
 
   const goToNextMistake = useCallback(() => {
@@ -488,7 +497,7 @@ const ScannerView: React.FC<ScannerViewProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if typing in input/textarea
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
 
       switch (e.key) {
         case 'ArrowLeft':
@@ -546,13 +555,6 @@ const ScannerView: React.FC<ScannerViewProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [stage, selectedMistakeId, allMistakes, goToNextMistake, goToPrevMistake, onApproveMistake, onRejectMistake, onRevertMistake]);
-
-  // Auto-select first mistake when entering review
-  useEffect(() => {
-    if (stage === 'review' && !selectedMistakeId && navigableMistakes.length > 0) {
-      setSelectedMistakeId(navigableMistakes[0].id);
-    }
-  }, [stage, navigableMistakes, selectedMistakeId]);
 
   // Scroll to highlighted text when mistake selected
   useEffect(() => {
@@ -643,6 +645,12 @@ const ScannerView: React.FC<ScannerViewProps> = ({
       const displayText = isApproved
         ? mistake.suggestedFix  // Show corrected text for approved
         : fullText.slice(mistake.globalStart, mistake.globalEnd);  // Original for pending/rejected
+
+      if (searchResultIds && !searchResultIds.has(mistake.id)) {
+        elements.push(<span key={mistake.id}>{renderInlineText(displayText, `context-${mistake.id}`)}</span>);
+        lastEnd = mistake.globalEnd;
+        return;
+      }
 
       let highlightClass = '';
       if (isSelected) {
@@ -803,6 +811,29 @@ const ScannerView: React.FC<ScannerViewProps> = ({
 
           {/* Filters */}
           <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="search"
+                  aria-label="Szukaj poprawki"
+                  placeholder="Szukaj poprawki…"
+                  value={searchText}
+                  onChange={event => setSearchText(event.target.value)}
+                  className="w-full rounded border border-gray-200 bg-white py-1 pl-7 pr-2 text-sm dark:border-gray-700 dark:bg-gray-800"
+                />
+              </div>
+              <select
+                aria-label="Zakres wyszukiwania"
+                value={searchScope}
+                onChange={event => setSearchScope(event.target.value as SearchScope)}
+                className="rounded border border-gray-200 bg-white px-2 py-1 text-xs dark:border-gray-700 dark:bg-gray-800"
+              >
+                <option value="both">Przed i po</option>
+                <option value="before">Przed</option>
+                <option value="after">Po</option>
+              </select>
+            </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <select
                 value={filterCategory}
@@ -888,7 +919,7 @@ const ScannerView: React.FC<ScannerViewProps> = ({
         <div className="prose-scroll min-h-0 flex-1 overflow-y-auto">
           {filteredMistakes.length === 0 ? (
             <div className="p-8 text-center text-gray-400">
-              {allMistakes.length === 0 ? 'Brak znalezionych błędów' : 'Brak błędów do wyświetlenia'}
+              {isSearching ? 'Brak pasujących poprawek' : allMistakes.length === 0 ? 'Brak znalezionych błędów' : 'Brak błędów do wyświetlenia'}
             </div>
           ) : (
             filteredMistakes.map((mistake) => (
@@ -967,9 +998,9 @@ const ScannerView: React.FC<ScannerViewProps> = ({
                 <ChevronLeft size={20} />
               </button>
               <span className="text-sm text-gray-600 dark:text-gray-400">
-                {currentMistakeIndex + 1} / {filteredMistakes.length}
+                {currentMistakeIndex + 1} / {navigableMistakes.length}
               </span>
-              <button onClick={goToNextMistake} disabled={currentMistakeIndex >= filteredMistakes.length - 1} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded disabled:opacity-30" title="Następny (D / →)">
+              <button onClick={goToNextMistake} disabled={currentMistakeIndex >= navigableMistakes.length - 1} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded disabled:opacity-30" title="Następny (D / →)">
                 <ChevronRight size={20} />
               </button>
               {/* Keyboard shortcuts hint */}

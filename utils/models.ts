@@ -22,7 +22,7 @@ export interface ModelDef extends ModelPricing {
   responsesOnly?: boolean;
   supportsStructuredOutputs?: boolean;
 }
-export const DEFAULT_MODEL_ID = 'gpt-5.4';
+export const DEFAULT_MODEL_ID = 'gpt-6-astra';
 export const LONG_CONTEXT_THRESHOLD = 272_000;
 const REASONING: ReasoningEffort[] = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
 const DEEP_REASONING: ReasoningEffort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
