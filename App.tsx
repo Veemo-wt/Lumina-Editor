@@ -4,7 +4,7 @@ import { useColorMode } from './appearance/appearance';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AppStage, ChunkData, ScanOptions } from './types';
-import { saveBlob, generateDocxBlob, generateOriginalDocxBlob, mergeGlossaryItems, mergeCharacterTraits } from './utils/textProcessing';
+import { exportStem, saveBlob, generateDocxBlob, generateOriginalDocxBlob, mergeGlossaryItems, mergeCharacterTraits } from './utils/textProcessing';
 import { saveSession, loadSession, clearSession, importFromLSF, exportToLSF, LuminaScanFile } from './utils/storage';
 import { registerSession, generateSessionId, getSessionInfo, updateSessionName } from './utils/sessionManager';
 import { hasUsername, setUsername, getUsername } from './utils/username';
@@ -297,7 +297,7 @@ const App: React.FC = () => {
     const correctedChunks = chunks.map(chunk => applyCorrectionToChunk(chunk));
     const fullText = correctedChunks.join('\n\n');
     const blob = await generateDocxBlob(fullText, config.scanOptions.preserveDocxFormatting);
-    saveBlob(`${fileName}_Corrected.docx`, blob);
+    saveBlob(`${exportStem(fileName)}_Corrected.docx`, blob);
     setIsExporting(false);
   };
 
@@ -305,14 +305,14 @@ const App: React.FC = () => {
   const handleExportOriginalDocx = async () => {
     setIsExporting(true);
     const blob = await generateOriginalDocxBlob(chunks, config.scanOptions.preserveDocxFormatting);
-    saveBlob(`${fileName}_Original.docx`, blob);
+    saveBlob(`${exportStem(fileName)}_Original.docx`, blob);
     setIsExporting(false);
   };
 
   // Export session to .lsf file (to continue editing later)
   const handleExportLSF = () => {
     const blob = exportToLSF(fileName, chunks, config);
-    saveBlob(`${fileName}.lsf`, blob);
+    saveBlob(`${exportStem(fileName)}.lsf`, blob);
   };
 
   // Get session data for feedback

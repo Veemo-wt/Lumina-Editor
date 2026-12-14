@@ -22,6 +22,7 @@ export const normalizeModelRequest = (params: RequestParams): RequestParams => {
   const id = request.model.toLowerCase();
   const model = findModelDef(id);
   if (model?.status === 'retired') throw new Error(`Model ${model.id} został wyłączony w API. Wybierz dostępny model w konfiguracji.`);
+  if (model?.status === 'archived') throw new Error(`Model ${model.id} został usunięty z katalogu Luminy. Wybierz dostępny model w konfiguracji.`);
   if (request.reasoning_effort && model?.reasoningEfforts && !model.reasoningEfforts.includes(request.reasoning_effort)) {
     throw new Error(`Model ${id} nie obsługuje poziomu rozumowania ${request.reasoning_effort}. Dostępne: ${model.reasoningEfforts.join(', ')}.`);
   }
@@ -45,12 +46,20 @@ const isSamplingError = (error: any) => {
 };
 
 const proCompletion = async (client: CompletionClient, request: RequestParams) => {
-  if (request.response_format?.type === 'json_schema') throw new Error('GPT-5.2 Pro nie obsługuje Structured Outputs. Wybierz model obsługujący schemat JSON.');
   const body: RequestParams = { model:request.model, input:request.messages, store:false };
+  const format = request.response_format;
+  const supportsSchema = findModelDef(request.model)?.supportsStructuredOutputs;
+  if (format?.type === 'json_schema' && !supportsSchema) {
+    throw new Error(`Model ${request.model} nie obsługuje Structured Outputs. Wybierz model obsługujący schemat JSON.`);
+  }
+  if (supportsSchema && format?.type === 'json_schema') {
+    body.text = { format: { ...format.json_schema, type: 'json_schema' } };
+  } else if (supportsSchema && format?.type === 'json_object') {
+    body.text = { format: { type: 'json_object' } };
+  }
   if (request.reasoning_effort) body.reasoning = { effort:request.reasoning_effort };
   const limit = request.max_completion_tokens ?? request.max_tokens;
   if (limit !== undefined) body.max_output_tokens = limit;
-  // Pro does not support Structured Outputs: retain the JSON prompt and validate locally.
   const response = await client.post('/responses',{body});
   if (response.error || response.status === 'failed') throw new Error(response.error?.message || 'Model nie ukończył odpowiedzi.');
   if (response.status === 'in_progress' || response.status === 'queued') throw new Error('Model zwrócił odpowiedź asynchroniczną bez ukończonego tekstu.');
@@ -61,11 +70,11 @@ const proCompletion = async (client: CompletionClient, request: RequestParams) =
   let text = content.filter((part: any) => part.type === 'output_text').map((part: any) => part.text).join('') || response.output_text || '';
   const truncated = response.status === 'incomplete' && response.incomplete_details?.reason === 'max_output_tokens';
   if (response.status === 'incomplete' && !truncated) throw new Error('Model nie ukończył odpowiedzi: '+(response.incomplete_details?.reason || 'nieznana przyczyna'));
-  if (request.response_format?.type === 'json_object' && truncated) throw new Error('GPT-5.2 Pro osiągnął limit tokenów przed ukończeniem JSON. Zmniejsz fragment tekstu i spróbuj ponownie.');
+  if (request.response_format?.type === 'json_object' && truncated) throw new Error(`Model ${request.model} osiągnął limit tokenów przed ukończeniem JSON. Zmniejsz fragment tekstu i spróbuj ponownie.`);
   if (request.response_format?.type === 'json_object' && !truncated) {
     text = text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
     try { const value = JSON.parse(text); if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(); }
-    catch { throw new Error('GPT-5.2 Pro nie zwrócił poprawnego obiektu JSON. Spróbuj ponownie albo wybierz model obsługujący Structured Outputs.'); }
+    catch { throw new Error(`Model ${request.model} nie zwrócił poprawnego obiektu JSON. Spróbuj ponownie.`); }
   }
   return { choices:[{message:{content:text},finish_reason:truncated?'length':'stop'}], usage:{ prompt_tokens:response.usage?.input_tokens || 0, completion_tokens:response.usage?.output_tokens || 0, total_tokens:response.usage?.total_tokens || 0 } };
 };
@@ -73,7 +82,7 @@ const proCompletion = async (client: CompletionClient, request: RequestParams) =
 /** One compatibility boundary for all Lumina text-generation requests. */
 export const createModelCompletion = async (client: CompletionClient, params: RequestParams): Promise<any> => {
   const request = normalizeModelRequest(params);
-  if (snapshotMatches(request.model.toLowerCase(),'gpt-5.2-pro')) return proCompletion(client,request);
+  if (findModelDef(request.model)?.responsesOnly) return proCompletion(client,request);
   try { return await client.chat.completions.create(request); }
   catch (error) {
     // An explicit provider rejection can refine a custom/new model's capabilities.

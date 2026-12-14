@@ -493,6 +493,10 @@ export const downloadFile = (filename: string, content: string) => {
   document.body.removeChild(element);
 };
 
+/** Stem for downloaded documents, including filenames saved by earlier exports. */
+export const exportStem = (sourceName: string): string =>
+  sourceName.trim().replace(/(?:[._](?:docx|pdf|txt|zip|idml|lsf|lumina))+$/i, '') || 'dokument';
+
 export const saveBlob = (filename: string, blob: Blob) => {
   const element = document.createElement('a');
   element.href = URL.createObjectURL(blob);
