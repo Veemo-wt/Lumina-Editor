@@ -26,6 +26,11 @@ export const APP_CHANGELOG: AppRelease[] = [
       },
       {
         type: 'Ulepszenie',
+        title: 'Suwaki i przełączniki w Studio',
+        description: 'Suwaki pokazują wybraną wartość na zagłębionej prowadnicy. Przełączniki zastępują pola wyboru w ustawieniach, filtrze poprawek i na liście gatunków. Przejścia między panelami są płynniejsze.',
+      },
+      {
+        type: 'Ulepszenie',
         title: 'Jasny i ciemny wariant oraz ograniczony ruch',
         description: 'Przyciski i ikony reagują na kliknięcie. Studio uwzględnia systemowe ustawienie ograniczenia ruchu. W menu Wygląd możesz w każdej chwili wrócić do motywu Klasycznego, Fantasy, Sci-fi lub Noir.',
       },

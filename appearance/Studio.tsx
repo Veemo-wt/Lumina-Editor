@@ -1,3 +1,4 @@
+import type { CSSProperties, InputHTMLAttributes } from 'react';
 import { useDesign } from './appearance';
 
 // D2 Studio pixel masks converted to compact SVG paths. See /lumina-studio-NOTICE.txt.
@@ -51,5 +52,40 @@ export function StudioLoader() {
       <path d="M7 3.3a1 1 0 1 1 5 8.6 1 1 0 1 0 5 8.6" />
       <circle cx="12" cy="12" r="10" />
     </svg>
+  );
+}
+
+export function StudioSwitch(props: InputHTMLAttributes<HTMLInputElement>) {
+  const studio = useDesign() === 'studio';
+  return <input {...props} type="checkbox" role={studio ? 'switch' : undefined} />;
+}
+
+interface RangeProps extends InputHTMLAttributes<HTMLInputElement> {
+  value: number;
+  min: number | string;
+  max: number | string;
+  step: number | string;
+  warning?: boolean;
+}
+
+// The native input owns dragging, keyboard changes, step rounding and focus.
+// A separate groove and handle avoid competing browser and legacy track styles.
+export function StudioRange({ warning, ...props }: RangeProps) {
+  const studio = useDesign() === 'studio';
+  if (!studio) return <input {...props} type="range" />;
+
+  const start = Number(props.min);
+  const end = Number(props.max);
+  const step = Number(props.step);
+  const offset = Math.round((props.value - start) / step) * step;
+  const position = Math.max(0, Math.min(1, offset / (end - start)));
+
+  return (
+    <span className="studio-range" data-warning={warning || undefined}
+      style={{ '--position': position } as CSSProperties}>
+      <input {...props} type="range" className="studio-native-range" style={undefined} />
+      <span className="studio-groove" aria-hidden="true" />
+      <span className="studio-travel" aria-hidden="true"><span /></span>
+    </span>
   );
 }

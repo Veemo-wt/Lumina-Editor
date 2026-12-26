@@ -215,14 +215,16 @@ const GlossarySidebar: React.FC<Props> = ({
               <Globe size={18} />
               Baza wiedzy
             </h2>
-            <div className="flex gap-2 mt-3">
+            <div className="studio-segments flex gap-2 mt-3" data-tab={activeTab}>
               <button
+                aria-pressed={activeTab === 'glossary'}
                 onClick={() => setActiveTab('glossary')}
                 className={`flex-1 text-xs font-bold py-1.5 px-2 rounded transition-colors ${activeTab === 'glossary' ? 'bg-white dark:bg-gray-700 shadow text-brand-600 dark:text-brand-400' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
               >
                 Glosariusz ({glossaryItems.length})
               </button>
               <button
+                aria-pressed={activeTab === 'bible'}
                 onClick={() => setActiveTab('bible')}
                 className={`flex-1 text-xs font-bold py-1.5 px-2 rounded transition-colors flex items-center justify-center gap-1 ${activeTab === 'bible' ? 'bg-white dark:bg-gray-700 shadow text-brand-600 dark:text-brand-400' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
               >

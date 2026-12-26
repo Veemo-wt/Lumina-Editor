@@ -1,3 +1,4 @@
+import { StudioSwitch, StudioRange } from '../appearance/Studio';
 import ModelAccessCheck from './ModelAccessCheck';
 import ModelPriceSummary from './ModelPriceSummary';
 import React, { useMemo, useState } from 'react';
@@ -256,8 +257,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
           </label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-100 dark:border-slate-700">
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.checkGrammar}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, checkGrammar: !config.scanOptions.checkGrammar } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -266,8 +266,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.checkOrthography}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, checkOrthography: !config.scanOptions.checkOrthography } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -276,8 +275,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.checkGender}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, checkGender: !config.scanOptions.checkGender } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -286,8 +284,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.checkStyle}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, checkStyle: !config.scanOptions.checkStyle } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -296,8 +293,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.checkPunctuation}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, checkPunctuation: !config.scanOptions.checkPunctuation } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -306,8 +302,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.checkLocalization}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, checkLocalization: !config.scanOptions.checkLocalization } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -316,8 +311,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.checkFormatting}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, checkFormatting: !config.scanOptions.checkFormatting } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -326,8 +320,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.wrapThoughtsInQuotes}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, wrapThoughtsInQuotes: !config.scanOptions.wrapThoughtsInQuotes } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -336,8 +329,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.indesignImport}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, indesignImport: !config.scanOptions.indesignImport } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -346,8 +338,7 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
             </label>
 
             <label className="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
+              <StudioSwitch
                 checked={config.scanOptions.preserveDocxFormatting}
                 onChange={() => onChange({ ...config, scanOptions: { ...config.scanOptions, preserveDocxFormatting: !config.scanOptions.preserveDocxFormatting } })}
                 className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 dark:border-slate-600 dark:bg-slate-700"
@@ -370,8 +361,9 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
                 {config.chunkSize.toLocaleString()} znaków
               </span>
             </div>
-            <input
-              type="range"
+            <StudioRange
+              aria-label="Limit znaków (chunk)"
+              warning={!!safetyWarning}
               min="5000"
               max="100000"
               step="5000"
@@ -402,8 +394,8 @@ const ConfigPanel: React.FC<Props> = ({ config, onChange, onStart, fileName, cha
                 {config.lookbackSize.toLocaleString()} znaków
               </span>
             </div>
-            <input
-              type="range"
+            <StudioRange
+              aria-label="Kontekst wsteczny (lookback)"
               min="5000"
               max="30000"
               step="1000"

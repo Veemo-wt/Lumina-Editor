@@ -1,4 +1,4 @@
-Neu theme, button, card and field styles adapted from https://neu.beyondtheinnovation.com/
+Neu theme, button, card, field, switch and slider styles adapted from https://neu.beyondtheinnovation.com/
 Copyright (c) Beyond The Innovation
 
 D2 Studio pixel icons adapted from https://github.com/rajaaltus/d2studio-ui

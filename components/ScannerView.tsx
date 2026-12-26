@@ -1,3 +1,4 @@
+import { StudioSwitch } from '../appearance/Studio';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, AlertTriangle, CheckCircle2, Loader2, X, Check, ChevronLeft, ChevronRight, RotateCcw, Search, Sparkles, PenTool, Eye, BookOpen, Microscope } from 'lucide-react';
 import { ChunkData, Mistake, MistakeSeverity, AppStage } from '../types';
@@ -860,8 +861,7 @@ const ScannerView: React.FC<ScannerViewProps> = ({
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400 cursor-pointer">
-                <input
-                  type="checkbox"
+                <StudioSwitch
                   checked={showOnlyPending}
                   onChange={(e) => setShowOnlyPending(e.target.checked)}
                   className="rounded"
