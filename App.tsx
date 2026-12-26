@@ -1,3 +1,4 @@
+import { StudioFolder, StudioFileAction } from './appearance/Studio';
 import AppearanceControl from './components/AppearanceControl';
 import ChangelogButton from './components/ChangelogButton';
 import { useColorMode } from './appearance/appearance';
@@ -421,8 +422,9 @@ const App: React.FC = () => {
           </header>
 
           <main className="prose-scroll flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8">
-            <div className="lt-enter lt-enter-delay-1 mx-auto w-full max-w-xl">
+            <div data-studio-import="" className="lt-enter lt-enter-delay-1 mx-auto w-full max-w-xl">
               <div
+                data-studio-drop=""
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
@@ -435,6 +437,7 @@ const App: React.FC = () => {
                   }
                 `}
               >
+                <StudioFolder sheet="LSF" />
                 <div className="w-16 h-16 mx-auto mb-4 bg-brand-100 dark:bg-brand-900/50 rounded-full flex items-center justify-center">
                   <FileText className="w-8 h-8 text-brand-600 dark:text-brand-400" />
                 </div>
@@ -448,7 +451,9 @@ const App: React.FC = () => {
                   Plik .lsf zawiera wyniki analizy do przeglądu i edycji
                 </p>
 
+                <StudioFileAction />
                 <input
+                  aria-label="Wybierz plik LSF"
                   ref={fileInputRef}
                   type="file"
                   accept=".lsf"

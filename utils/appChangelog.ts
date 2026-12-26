@@ -15,6 +15,23 @@ export interface AppRelease {
 
 export const APP_CHANGELOG: AppRelease[] = [
   {
+    id: '2026-12-26',
+    date: '2026-12-26',
+    title: 'Lumina Studio',
+    changes: [
+      {
+        type: 'Nowość',
+        title: 'Nowy domyślny wygląd',
+        description: 'Editor, Scanner, Translate, Describer i Analyzer mają teraz własne kolory. Motyw Studio odświeża import plików, panele pracy i okna ustawień. Narzędzia pozostały na swoich miejscach.',
+      },
+      {
+        type: 'Ulepszenie',
+        title: 'Jasny i ciemny wariant oraz ograniczony ruch',
+        description: 'Przyciski i ikony reagują na kliknięcie. Studio uwzględnia systemowe ustawienie ograniczenia ruchu. W menu Wygląd możesz w każdej chwili wrócić do motywu Klasycznego, Fantasy, Sci-fi lub Noir.',
+      },
+    ],
+  },
+  {
     id: '2026-10-29',
     date: '2026-10-29',
     title: 'GPT-6.1, nowe motywy i Home 4.0',

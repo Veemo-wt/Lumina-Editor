@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-export type Design = 'classic' | 'fantasy' | 'scifi' | 'noir';
-export const DESIGN_KEY = 'lumina-visual-design';
+export type Design = 'studio' | 'classic' | 'fantasy' | 'scifi' | 'noir';
+export const DESIGN_KEY = 'lumina-visual-design-v2';
+const DEFAULT_DESIGN: Design = 'studio';
 export const DESIGNS: { id: Design; name: string; subtitle: string; description: string; sample: string; typography: string }[] = [
+  { id: 'studio', name: 'Studio', subtitle: 'Domyślny motyw', description: 'Matowe powierzchnie, wypukłe przyciski i osobny kolor dla każdego narzędzia.', sample: 'Lumina Studio', typography: 'Manrope · Alegreya' },
   { id: 'classic', name: 'Klasyczny', subtitle: 'Lumina Original', description: 'Znany interfejs, miękkie kształty i spokojne powierzchnie.', sample: 'Przestrzeń dla słów', typography: 'Inter · Merriweather' },
   { id: 'fantasy', name: 'Fantasy', subtitle: 'Iluminowane archiwum', description: 'Pergamin, złocone ramy, ornamenty i szlachetna typografia księgi.', sample: 'Opowieści zapisane w świetle', typography: 'Cormorant Garamond · Alegreya' },
   { id: 'scifi', name: 'Sci-fi', subtitle: 'Orbital Studio', description: 'Precyzyjna siatka, orbitalne diagramy, świetlne linie i techniczne detale.', sample: 'Nowy horyzont tekstu', typography: 'Space Grotesk · Manrope' },
@@ -10,11 +12,11 @@ export const DESIGNS: { id: Design; name: string; subtitle: string; description:
 ];
 
 const isDesign = (value: unknown): value is Design => DESIGNS.some(item => item.id === value);
-const validDesign = (value: unknown): Design => isDesign(value) ? value : 'classic';
-export const APPEARANCE_COOKIE = 'lumina-appearance-v1';
+const validDesign = (value: unknown): Design => isDesign(value) ? value : DEFAULT_DESIGN;
+export const APPEARANCE_COOKIE = 'lumina-appearance-v2';
 const MODE_KEY = 'theme';
 type Mode = 'light' | 'dark';
-let currentDesign: Design = 'classic';
+let currentDesign: Design = DEFAULT_DESIGN;
 let currentMode: Mode = 'light';
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
@@ -26,16 +28,16 @@ const applyAppearance = (design: Design, mode: Mode) => {
   currentMode = mode;
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.design = design;
-    document.documentElement.toggleAttribute('data-custom-design', design !== 'classic');
+    document.documentElement.toggleAttribute('data-custom-design', design !== 'classic' && design !== 'studio');
     document.documentElement.classList.toggle('dark', mode === 'dark');
   }
 };
 
-const readShared = (): { design: Design; mode: Mode } | null => {
+const readShared = (key = APPEARANCE_COOKIE): { design: Design; mode: Mode } | null => {
   try {
-    const raw = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(`${APPEARANCE_COOKIE}=`));
+    const raw = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(`${key}=`));
     if (!raw) return null;
-    const value = JSON.parse(decodeURIComponent(raw.slice(APPEARANCE_COOKIE.length + 1)));
+    const value = JSON.parse(decodeURIComponent(raw.slice(key.length + 1)));
     return isDesign(value.design) && (value.mode === 'light' || value.mode === 'dark') ? value : null;
   } catch { return null; }
 };
@@ -85,7 +87,13 @@ if (typeof window !== 'undefined') {
   const shared = readShared();
   const savedMode = readLocal(MODE_KEY);
   const mode = savedMode === 'light' || savedMode === 'dark' ? savedMode : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  applyAppearance(shared?.design ?? validDesign(readLocal(DESIGN_KEY)), shared?.mode ?? mode);
+  // v1 wrote “classic” automatically. Carry over custom themes and lighting,
+  // but keep the new choice separate so Home can still use its original palette.
+  const local = readLocal(DESIGN_KEY);
+  const legacy = shared || local ? null : readShared('lumina-appearance-v1');
+  const previous = legacy?.design ?? readLocal('lumina-visual-design');
+  const saved = local ?? (previous === 'classic' ? null : previous);
+  applyAppearance(shared?.design ?? validDesign(saved), shared?.mode ?? legacy?.mode ?? mode);
   if (shared) {
     writeLocal(DESIGN_KEY, currentDesign);
     writeLocal(MODE_KEY, currentMode);
@@ -96,7 +104,7 @@ if (typeof window !== 'undefined') {
     if (event.key === DESIGN_KEY || event.key === MODE_KEY || event.key === null) {
       if (event.key === DESIGN_KEY) applyAppearance(validDesign(event.newValue), currentMode);
       else if (event.key === MODE_KEY && (event.newValue === 'light' || event.newValue === 'dark')) applyAppearance(currentDesign, event.newValue);
-      else if (event.key === null) applyAppearance('classic', 'light');
+      else if (event.key === null) applyAppearance(DEFAULT_DESIGN, 'light');
       persistShared();
       notify();
     }
@@ -109,7 +117,7 @@ if (typeof window !== 'undefined') {
 }
 
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-export const useDesign = (): Design => useSyncExternalStore(subscribe, () => currentDesign, () => 'classic');
+export const useDesign = (): Design => useSyncExternalStore(subscribe, () => currentDesign, () => DEFAULT_DESIGN);
 export const useColorMode = (): [boolean, typeof setColorMode] => [
   useSyncExternalStore(subscribe, () => currentMode === 'dark', () => false),
   setColorMode,

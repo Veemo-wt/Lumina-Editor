@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl" data-lumina-app="editor" data-design="studio">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -47,7 +47,9 @@
       <script>
       (function () {
         try {
-          var luminaDesign = localStorage.getItem('lumina-visual-design');
+          var luminaDesign = localStorage.getItem('lumina-visual-design-v2');
+          if (luminaDesign === 'classic') document.documentElement.dataset.design = 'classic';
+          if (!luminaDesign) luminaDesign = localStorage.getItem('lumina-visual-design');
           if (['fantasy', 'scifi', 'noir'].indexOf(luminaDesign) !== -1) {
             document.documentElement.setAttribute('data-design', luminaDesign);
             document.documentElement.setAttribute('data-custom-design', '');

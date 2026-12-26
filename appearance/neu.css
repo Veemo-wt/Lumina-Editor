@@ -1,0 +1,40 @@
+/*! Adapted from Neu by Beyond The Innovation (MIT).
+ * https://neu.beyondtheinnovation.com/r/neu-theme.json
+ * Button, card and input surfaces for existing native controls.
+ * See /lumina-studio-NOTICE.txt.
+ */
+html[data-design="studio"] {
+  --neu-distance: 12px;
+  --neu-blur: 24px;
+  --neu-shade: 0.1;
+  --neu-face: 0.03;
+  --neu-light-angle: 315deg;
+  --neu-alpha: 0.55;
+  --neu-glint: 0.25;
+  --neu-highlight: 0.3;
+
+  /* Derive the two faces and the shadow pair where depth is set. */
+  & :is(.neu-convex, [data-lumina-panel], [data-lumina-window], header button,
+         .ap-mode-switch, input, select, textarea) {
+    --neu-depth: .33;
+    --_dark: oklch(from var(--neu-surface) calc(l - var(--neu-shade-dark, var(--neu-shade)) * clamp(1, 1.9 - l * 1.5, 1.6)) c h / var(--neu-alpha));
+    --_light: oklch(from var(--neu-surface) calc(l + var(--neu-shade-light, var(--neu-shade)) * clamp(1, 1.9 - l * 1.5, 1.6)) calc(c * clamp(0, (1 - (l + var(--neu-shade-light, var(--neu-shade)) * clamp(1, 1.9 - l * 1.5, 1.6))) * 1000, 1)) h / var(--neu-alpha));
+    --_face-dark: oklch(from var(--neu-surface) calc(l - var(--neu-face)) c 255);
+    --_face-light: oklch(from var(--neu-surface) calc(l + var(--neu-face)) c 255);
+    --_x: calc(var(--neu-distance) * var(--neu-depth) * var(--_lift, 1) * -1 * sin(var(--neu-light-angle)));
+    --_y: calc(var(--neu-distance) * var(--neu-depth) * var(--_lift, 1) * cos(var(--neu-light-angle)));
+    --_blur: calc(var(--neu-blur) * var(--neu-depth) * var(--_lift, 1));
+    --_gx: calc(1px * sin(var(--neu-light-angle)));
+    --_gy: calc(-1px * cos(var(--neu-light-angle)));
+    --_glint: oklch(from var(--neu-surface) 0.97 c h / calc(clamp(0, (0.62 - l) * 3, 1) * 0.3 * var(--neu-glint) * min(1, var(--neu-alpha) * 1000)));
+    --raised: var(--_x) var(--_y) var(--_blur) var(--_dark), calc(var(--_x) * -1) calc(var(--_y) * -1) var(--_blur) oklch(from var(--_light) l c h / calc(alpha * var(--neu-highlight))), inset var(--_gx) var(--_gy) 0 var(--_glint);
+    --pressed: inset var(--_x) var(--_y) var(--_blur) var(--_dark), inset calc(var(--_x) * -1) calc(var(--_y) * -1) var(--_blur) var(--_light), inset calc(var(--_gx) * -1) calc(var(--_gy) * -1) 0 var(--_glint);
+    --convex: linear-gradient(var(--neu-light-angle), var(--_face-dark), var(--_face-light));
+    --concave: linear-gradient(var(--neu-light-angle), var(--_face-light), var(--_face-dark));
+  }
+
+  & [data-lumina-panel] { background: var(--neu-surface); box-shadow: var(--raised); }
+  & .ap-mode-switch { box-shadow: var(--pressed); }
+  & .neu-convex, & .ap-mode-switch::before { background: var(--convex); box-shadow: var(--raised); }
+  & #username { background: var(--concave); border: 1px solid var(--line); }
+}
